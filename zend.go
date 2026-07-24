@@ -14,8 +14,8 @@ const (
 
 // Client is the Zend API client. Create one with New.
 type Client struct {
-	// Service fields (Messages, Emails, Voice, Templates) are declared by their
-	// respective files.
+	// Messages sends and manages SMS/WhatsApp messages.
+	Messages *MessagesService
 
 	httpClient *http.Client
 	apiKey     string
@@ -101,11 +101,13 @@ func New(apiKey string, opts ...Option) (*Client, error) {
 	}
 	hc.Timeout = cfg.timeout
 
-	return &Client{
+	c := &Client{
 		httpClient: hc,
 		apiKey:     key,
 		baseURL:    baseURL,
 		headers:    cfg.headers,
 		timeout:    cfg.timeout,
-	}, nil
+	}
+	c.Messages = &MessagesService{client: c}
+	return c, nil
 }
