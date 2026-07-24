@@ -20,6 +20,8 @@ type Client struct {
 	Emails *EmailsService
 	// Voice sends voice calls and manages voice batches.
 	Voice *VoiceService
+	// Templates lists and fetches templates (read-only).
+	Templates *TemplatesService
 
 	httpClient *http.Client
 	apiKey     string
@@ -115,5 +117,6 @@ func New(apiKey string, opts ...Option) (*Client, error) {
 	c.Messages = &MessagesService{client: c}
 	c.Emails = &EmailsService{client: c}
 	c.Voice = &VoiceService{client: c}
+	c.Templates = &TemplatesService{client: c}
 	return c, nil
 }
