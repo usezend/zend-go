@@ -166,3 +166,34 @@ func TestDoRequestNormalizesResponseID(t *testing.T) {
 		t.Fatalf("out = %+v", out)
 	}
 }
+
+func TestDoRequestMultipart(t *testing.T) {
+	var gotCT, gotFilename string
+	var gotContent []byte
+	c, srv := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		gotCT = r.Header.Get("Content-Type")
+		f, hdr, err := r.FormFile("file")
+		if err == nil {
+			gotFilename = hdr.Filename
+			gotContent, _ = io.ReadAll(f)
+		}
+		_, _ = w.Write([]byte(`{"ok":true}`))
+	})
+	defer srv.Close()
+
+	_, err := c.doRequest("POST", "/upload", requestOptions{
+		multipart: &multipartBody{fieldName: "file", filename: "a.mp3", reader: strings.NewReader("audio-data")},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(gotCT, "multipart/form-data") {
+		t.Fatalf("content-type = %q, want multipart/form-data", gotCT)
+	}
+	if gotCT == "application/json" {
+		t.Fatalf("multipart request must not use application/json")
+	}
+	if gotFilename != "a.mp3" || string(gotContent) != "audio-data" {
+		t.Fatalf("file = %s / %q", gotFilename, gotContent)
+	}
+}
