@@ -62,8 +62,10 @@ func WithHeader(key, value string) Option {
 }
 
 // WithHTTPClient supplies a custom *http.Client (for proxies, custom
-// transports, etc.). The SDK uses a shallow copy with the configured timeout,
-// leaving the caller's client unmodified.
+// transports, etc.). The SDK uses a shallow copy and sets its Timeout to the
+// configured value (WithTimeout, or the 30s default); a Timeout set on the
+// passed client is therefore not used — set it via WithTimeout. The caller's
+// client is left unmodified.
 func WithHTTPClient(hc *http.Client) Option {
 	return func(c *clientConfig) { c.httpClient = hc }
 }
