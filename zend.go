@@ -16,6 +16,8 @@ const (
 type Client struct {
 	// Messages sends and manages SMS/WhatsApp messages.
 	Messages *MessagesService
+	// Emails sends and fetches emails.
+	Emails *EmailsService
 
 	httpClient *http.Client
 	apiKey     string
@@ -109,5 +111,6 @@ func New(apiKey string, opts ...Option) (*Client, error) {
 		timeout:    cfg.timeout,
 	}
 	c.Messages = &MessagesService{client: c}
+	c.Emails = &EmailsService{client: c}
 	return c, nil
 }
