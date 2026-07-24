@@ -56,7 +56,8 @@ func WithHeader(key, value string) Option {
 }
 
 // WithHTTPClient supplies a custom *http.Client (for proxies, custom
-// transports, etc.). Its Timeout is overwritten by the configured timeout.
+// transports, etc.). The SDK uses a shallow copy with the configured timeout,
+// leaving the caller's client unmodified.
 func WithHTTPClient(hc *http.Client) Option {
 	return func(c *clientConfig) { c.httpClient = hc }
 }
@@ -92,6 +93,11 @@ func New(apiKey string, opts ...Option) (*Client, error) {
 	hc := cfg.httpClient
 	if hc == nil {
 		hc = &http.Client{}
+	} else {
+		// Copy the caller's client so overwriting Timeout does not mutate an
+		// object they may reuse elsewhere.
+		clientCopy := *hc
+		hc = &clientCopy
 	}
 	hc.Timeout = cfg.timeout
 

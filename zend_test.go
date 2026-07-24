@@ -1,6 +1,7 @@
 package zend
 
 import (
+	"net/http"
 	"testing"
 	"time"
 )
@@ -62,5 +63,26 @@ func TestWithTimeoutAppliesToHTTPClient(t *testing.T) {
 	c, _ := New("k", WithTimeout(5*time.Second))
 	if c.httpClient.Timeout != 5*time.Second {
 		t.Fatalf("httpClient.Timeout = %v, want 5s", c.httpClient.Timeout)
+	}
+}
+
+func TestWithHTTPClientIsCopiedNotMutated(t *testing.T) {
+	mine := &http.Client{Timeout: 2 * time.Second}
+	c, _ := New("k", WithHTTPClient(mine), WithTimeout(9*time.Second))
+	if c.httpClient.Timeout != 9*time.Second {
+		t.Fatalf("client timeout = %v, want 9s", c.httpClient.Timeout)
+	}
+	if mine.Timeout != 2*time.Second {
+		t.Fatalf("caller's client was mutated: Timeout = %v, want 2s untouched", mine.Timeout)
+	}
+	if c.httpClient == mine {
+		t.Fatal("expected a copy, got the caller's exact client pointer")
+	}
+}
+
+func TestWithHeaderAccumulates(t *testing.T) {
+	c, _ := New("k", WithHeader("A", "1"), WithHeader("B", "2"), WithHeader("A", "3"))
+	if c.headers["A"] != "3" || c.headers["B"] != "2" {
+		t.Fatalf("headers = %v, want A=3 (overwritten) B=2", c.headers)
 	}
 }
