@@ -70,3 +70,37 @@ func TestEmailsListReturnsSlice(t *testing.T) {
 		t.Fatalf("list = %+v", list)
 	}
 }
+
+func TestEmailsSendCCAndBCC(t *testing.T) {
+	var gotBody map[string]any
+	c, srv := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		gotBody = nil
+		_ = json.NewDecoder(r.Body).Decode(&gotBody)
+		_, _ = w.Write([]byte(`{"id":"e1","cc":["c@y.com","d@y.com"],"bcc":["e@y.com"]}`))
+	})
+	defer srv.Close()
+
+	res, err := c.Emails.Send(SendEmailParams{
+		From: "a@x.com", To: "b@y.com", Subject: "Hi", HTML: "<p>hi</p>",
+		CC: []string{"c@y.com", "d@y.com"}, BCC: []string{"e@y.com"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cc, _ := gotBody["cc"].([]any); len(cc) != 2 || cc[1] != "d@y.com" {
+		t.Fatalf("cc = %v", gotBody["cc"])
+	}
+	if bcc, _ := gotBody["bcc"].([]any); len(bcc) != 1 || bcc[0] != "e@y.com" {
+		t.Fatalf("bcc = %v", gotBody["bcc"])
+	}
+	if len(res.CC) != 2 || len(res.BCC) != 1 {
+		t.Fatalf("res = %+v", res)
+	}
+
+	if _, err := c.Emails.Send(SendEmailParams{From: "a@x.com", To: "b@y.com", Subject: "Hi", HTML: "x"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := gotBody["cc"]; ok {
+		t.Fatal("cc should be omitted when not set")
+	}
+}

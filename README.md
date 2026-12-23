@@ -124,6 +124,19 @@ _, err := client.Emails.Send(zend.SendEmailParams{
 })
 ```
 
+Copy other people with `CC` and `BCC` (at most 50 recipients per email):
+
+```go
+_, err := client.Emails.Send(zend.SendEmailParams{
+	From:    "you@example.com",
+	To:      "user@gmail.com",
+	CC:      []string{"manager@example.com", "accounts@example.com"},
+	BCC:     []string{"records@example.com"},
+	Subject: "Your invoice",
+	HTML:    "<p>Your invoice is ready.</p>",
+})
+```
+
 Limits: at most 10 attachments, 7 MB total. Other `Emails` methods: `Get(id)`, `List(params)`.
 
 ## Send Voice
